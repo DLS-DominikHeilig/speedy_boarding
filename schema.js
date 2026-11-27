@@ -15,9 +15,9 @@ window.SB = (() => {
     { id: 3, name: "Mission" },
   ];
 
-  /* Mission (Praxisprojekt): Problem + Zielgruppe teilen sich 160 Zeichen, Finanzierung ist optional */
+  /* Mission (Praxisprojekt): Problem und Zielgruppe je höchstens 160 Zeichen, Finanzierung ist optional */
   const MISSION = {
-    max: 160, whoMax: 60, parkingMax: 500,
+    max: 160, whoMax: 160, parkingMax: 500,
     funding: [
       { id: "users", label: "Nutzer:innen zahlen" },
       { id: "business", label: "Unternehmen zahlen" },
@@ -138,7 +138,7 @@ window.SB = (() => {
       if (t.id === "calendar") { if (CALENDAR_APPS.includes(x.app)) o.app = x.app; o.confirmed = x.confirmed === true; }
       if (t.id === "mission") {
         o.problem = str(x.problem).slice(0, MISSION.max);
-        o.who = str(x.who).slice(0, Math.min(MISSION.whoMax, MISSION.max - o.problem.length));
+        o.who = str(x.who).slice(0, MISSION.whoMax);
         o.none = x.none === true; o.noneOk = x.noneOk === true;
         o.parking = str(x.parking).slice(0, MISSION.parkingMax);
         o.money = pick(x.money, MISSION.funding);

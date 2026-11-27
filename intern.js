@@ -16,7 +16,7 @@ const FIELDS = [
   ["tools.google.accountType", '"gmail" | "other" | "none" | null', "Art des Google-Kontos. „other“ = Google-Konto mit Nicht-Gmail-Adresse (Posteo, Proton, eigene Domain). „none“ = musste neu angelegt werden."],
   ...SB.TASKS.filter(t => !t.noEmail).map(t => [`tools.${t.id}.level`, "0 | 1 | 2 | 3 | null", `Erfahrungslevel ${t.name} (Selbsteinschätzung per Karte, keine Punkte): ${SB.LEVELS.map(l => `${l.v} = ${l.label}`).join(", ")}. null = keine Karte gezogen.`]),
   ["github.level", "0 | 1 | 2 | 3 | null", "Erfahrungslevel GitHub, wie bei den Apps."],
-  ["tools.mission.problem", "string | null", `Problem oder Bedürfnis fürs Praxisprojekt. Problem und Zielgruppe zusammen höchstens ${SB.MISSION.max} Zeichen. null, wenn noch offen.`],
+  ["tools.mission.problem", "string | null", `Problem oder Bedürfnis fürs Praxisprojekt (höchstens ${SB.MISSION.max} Zeichen). null, wenn noch offen.`],
   ["tools.mission.problemOpen", "boolean", "„Ich hab noch kein Problem im Kopf“ gewählt und die Mini-Mission angenommen (drei Beobachtungen mitbringen)."],
   ["tools.mission.audience", "string | null", `Für wen ist das ein Problem (höchstens ${SB.MISSION.whoMax} Zeichen).`],
   ["tools.mission.funding", "string[]", `Optional, wie sich das tragen könnte: ${SB.MISSION.funding.map(f => f.id).join(", ")}. „unsure“ steht allein.`],

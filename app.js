@@ -564,7 +564,6 @@ const msFunding = x => (x.money || []).map(m => SB.MISSION.funding.find(f => f.i
 function viewMission(t) {
   const x = msState(), M = SB.MISSION, done = taskDone("mission");
   const step = done ? ([1, 2, 3].includes(x.step) ? x.step : 4) : Math.min(x.step || 1, 3);
-  const used = (x.problem || "").length + (x.who || "").length;
   const steps = [[1, "Welches Problem?"], [2, "Für wen?"], [3, "Wie trägt sich das?"]];
   const reach = n => n === 1 || (n === 2 && msProblemOk(x)) || (n === 3 && msProblemOk(x) && msWhoOk(x));
   const doneStep = n => (n === 1 && msProblemOk(x)) || (n === 2 && msWhoOk(x)) || (n === 3 && (x.money || []).length > 0) || step === 4;
@@ -575,8 +574,8 @@ function viewMission(t) {
       <div class="ms-compare"><div class="ms-ex bad"><b>Lösung</b>„Eine App, die Rezepte vorschlägt“</div><div class="ms-ex good"><b>Problem</b>„Jeden Abend 20 Minuten grübeln, was es zu essen gibt“</div></div>
       <div class="field ms-field" ${x.none ? "hidden" : ""} id="msProblemArea">
         <label for="msProblem">Was nervt, kostet Zeit oder fehlt?</label>
-        <textarea id="msProblem" maxlength="${Math.max(0, M.max - (x.who || "").length)}" placeholder="z. B. Übergaben nach jeder Schicht laufen über Papierzettel, und Infos gehen verloren">${esc(x.problem || "")}</textarea>
-        <div class="ms-counter" id="msCount">${used} / ${M.max} Zeichen für deine ganze Mission</div>
+        <textarea id="msProblem" maxlength="${M.max}" placeholder="z. B. Übergaben nach jeder Schicht laufen über Papierzettel, und Infos gehen verloren">${esc(x.problem || "")}</textarea>
+        <div class="ms-counter" id="msCount" data-max="${M.max}">${(x.problem || "").length} / ${M.max}</div>
       </div>
       <div class="ms-extra">
         <div><button class="ms-link" type="button" id="msNone">${x.none ? "Doch, ich habe ein Problem im Kopf" : "Ich hab noch kein Problem im Kopf"}</button></div>
@@ -596,8 +595,8 @@ function viewMission(t) {
       <div class="ms-compare"><div class="ms-ex bad"><b>Zu breit</b>„Alle, die kochen“</div><div class="ms-ex good"><b>Konkret</b>„Berufstätige Eltern mit Kindern unter 10“</div></div>
       <div class="field ms-field">
         <label for="msWho">Für wen?</label>
-        <input id="msWho" type="text" autocomplete="off" maxlength="${Math.max(0, Math.min(M.whoMax, M.max - (x.problem || "").length))}" placeholder="z. B. Pflegekräfte im Schichtdienst" value="${esc(x.who || "")}">
-        <div class="ms-counter" id="msCount">${used} / ${M.max} Zeichen für deine ganze Mission</div>
+        <textarea id="msWho" class="ms-short" maxlength="${M.whoMax}" placeholder="z. B. Pflegekräfte im Schichtdienst in kleinen Kliniken">${esc(x.who || "")}</textarea>
+        <div class="ms-counter" id="msCount" data-max="${M.whoMax}">${(x.who || "").length} / ${M.whoMax}</div>
       </div>
       <div class="ms-preview"><span class="eyebrow">Deine Mission entsteht</span><p id="msPreview">${msPreview(x)}</p></div>`,
     3: `<h2>Wie könnte sich das tragen?</h2>
@@ -921,10 +920,11 @@ function bind() {
     const msGo = n => { x.step = n; save(); keepScroll(); };
     const live = () => {
       // Text-Eingaben ohne Neu-Rendern: Zähler, Vorschau, Sprechblase, Buttons
-      const used = (x.problem || "").length + (x.who || "").length, left = M.max - used;
-      const c = $("msCount"); if (c) { c.textContent = `${used} / ${M.max} Zeichen für deine ganze Mission`; c.className = "ms-counter" + (left <= 0 ? " full" : left < 25 ? " near" : ""); }
-      if ($("msProblem")) $("msProblem").maxLength = Math.max(0, M.max - (x.who || "").length);
-      if ($("msWho")) $("msWho").maxLength = Math.max(0, Math.min(M.whoMax, M.max - (x.problem || "").length));
+      const c = $("msCount");
+      if (c) {
+        const len = (($("msProblem") ? x.problem : x.who) || "").length, max = Number(c.dataset.max), left = max - len;
+        c.textContent = `${len} / ${max}`; c.className = "ms-counter" + (left <= 0 ? " full" : left < 20 ? " near" : "");
+      }
       if ($("msPreview")) $("msPreview").innerHTML = msPreview(x);
       const step = x.step || 1, mood = msMood(x, step), b = $("msBubble");
       if (b && b.textContent !== MS_SAY[mood]) {
