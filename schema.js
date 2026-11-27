@@ -12,7 +12,24 @@ window.SB = (() => {
   const WORLDS = [
     { id: 1, name: "Startrampe" },
     { id: 2, name: "Werkzeugkiste" },
+    { id: 3, name: "Mission" },
   ];
+
+  /* Mission (Praxisprojekt): Problem + Zielgruppe teilen sich 160 Zeichen, Finanzierung ist optional */
+  const MISSION = {
+    max: 160, whoMax: 60, parkingMax: 500,
+    funding: [
+      { id: "users", label: "Nutzer:innen zahlen" },
+      { id: "business", label: "Unternehmen zahlen" },
+      { id: "ads", label: "Werbung" },
+      { id: "funding", label: "Förderung oder Spenden" },
+      { id: "nonprofit", label: "Ehrenamtlich oder Non-Profit" },
+      { id: "unsure", label: "Weiß ich noch nicht" },
+    ],
+  };
+  /* Sanfter Lösungs-Detektor: erkennt typische Lösungswörter. Blockiert nichts, gibt nur einen Hinweis. */
+  const SOLUTION_WORDS = /\b(apps?|plattform|tool|website|webseite|software|chatbot|portal|marktplatz|ki[- ]?(tool|assistent|agent)?|feature|eine? (app|plattform|lösung))\b/i;
+  const looksLikeSolution = text => SOLUTION_WORDS.test(typeof text === "string" ? text : "");
 
   /* Ausrüstungs-Check: Must-haves zählen, Nice-to-haves sind Bonus-Items ohne Punkte */
   const GEAR = {
@@ -57,6 +74,7 @@ window.SB = (() => {
     { id: "jira",    name: "Jira",    points: 50, world: 2 },
     { id: "claude",  name: "Claude",  points: 50, world: 2 },
     { id: "chatgpt", name: "ChatGPT", points: 50, world: 2 },
+    { id: "mission", name: "Mission",  points: 50, world: 3, emoji: "🎯", noEmail: true },
   ];
 
   const BOSS = {
@@ -118,6 +136,15 @@ window.SB = (() => {
       if (t.id === "gear") { o.items = pick(x.items, GEAR.must); o.bonus = pick(x.bonus, GEAR.bonus); }
       if (t.id === "rules") { o.seen = pick(x.seen, RULES); o.pledge = x.pledge === true; }
       if (t.id === "calendar") { if (CALENDAR_APPS.includes(x.app)) o.app = x.app; o.confirmed = x.confirmed === true; }
+      if (t.id === "mission") {
+        o.problem = str(x.problem).slice(0, MISSION.max);
+        o.who = str(x.who).slice(0, Math.min(MISSION.whoMax, MISSION.max - o.problem.length));
+        o.none = x.none === true; o.noneOk = x.noneOk === true;
+        o.parking = str(x.parking).slice(0, MISSION.parkingMax);
+        o.money = pick(x.money, MISSION.funding);
+        if (o.money.includes("unsure")) o.money = ["unsure"];
+        o.step = [1, 2, 3, 4].includes(x.step) ? x.step : 1;
+      }
       st.tasks[t.id] = o;
     });
     if (isObj(raw.boss)) BOSS.hits.forEach(h => {
@@ -164,6 +191,14 @@ window.SB = (() => {
       if (t.id === "google") tools.google.accountType = raw.has || null; // "gmail" | "other" | "none"
       if (t.id === "gear") { tools.gear.mustHaves = (raw.items || []).length; tools.gear.bonusItems = raw.bonus || []; }
       if (t.id === "calendar") tools.calendar.app = raw.app || null; // "google" | "apple" | "outlook"
+      if (t.id === "mission") Object.assign(tools.mission, {
+        problem: raw.none ? null : (raw.problem || "").trim() || null,
+        problemOpen: raw.none === true, // „Ich hab noch kein Problem“ → Mini-Mission
+        audience: (raw.who || "").trim() || null,
+        funding: raw.money || [],
+        parkedIdeas: (raw.parking || "").trim() || null,
+        looksLikeSolution: !raw.none && looksLikeSolution(raw.problem),
+      });
     });
     const user = (st.boss.account && st.boss.account.user) || null;
     const hits = {};
@@ -208,5 +243,5 @@ window.SB = (() => {
   const TASK_EMOJI = Object.fromEntries(TASKS.filter(t => t.emoji).map(t => [t.id, t.emoji]));
   const ICONS = { google: "google", slack: "slack", miro: "miro", figma: "figma", jira: "jira", claude: "claude", chatgpt: "openai", github: "github" };
 
-  return { LEVELS, LEVEL_TOOLS, validLevel, WORLDS, GEAR, RULES, CALENDAR_APPS, TASK_EMOJI, esc, ICON_CDN, ICONS, containsRealName, sanitize, clear, validGamerName, SCHEMA_VERSION, STORAGE_KEY, TASKS, BOSS, RANKS, MAX, blank, load, save, taskDone, hitDone, score, percent, rank, payload };
+  return { MISSION, looksLikeSolution, LEVELS, LEVEL_TOOLS, validLevel, WORLDS, GEAR, RULES, CALENDAR_APPS, TASK_EMOJI, esc, ICON_CDN, ICONS, containsRealName, sanitize, clear, validGamerName, SCHEMA_VERSION, STORAGE_KEY, TASKS, BOSS, RANKS, MAX, blank, load, save, taskDone, hitDone, score, percent, rank, payload };
 })();

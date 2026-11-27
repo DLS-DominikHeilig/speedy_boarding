@@ -110,6 +110,16 @@
   .lv-pips i.on { background: var(--dark); }
   .lv-none { color: var(--soft); }
   tfoot tr.lv-row td { padding-top: 4px; }
+  .mkpis { display: flex; gap: 10px 18px; flex-wrap: wrap; margin: 12px 0 4px; font: 700 13px "JetBrains Mono", monospace; }
+  .mkpis > span { display: inline-flex; align-items: center; gap: 6px; }
+  .mpill { display: inline-block; font: 700 11px/1.3 "JetBrains Mono", monospace; padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
+  .mpill.m-ok { background: #E8F5F2; color: var(--petrol); }
+  .mpill.m-sol { background: #FEF6E0; color: #8A5A00; }
+  .mpill.m-open { background: #EEF4FF; color: #2F5FB8; }
+  .mpill.m-miss { background: #FFEDF0; color: #B5122F; }
+  .mtable { min-width: 760px; }
+  table.mtable th, table.mtable td { text-align: left; vertical-align: top; }
+  .mno { color: var(--soft); }
   .src { font-size: .7rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--yellow); margin-left: 6px; vertical-align: 2px; }
 
   .grid2 { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; }
@@ -125,7 +135,7 @@
   @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; } }
 </style>
 </head>
-<body data-sections='[["kpis","Übersicht"],["apps","Apps"],["rank","Wo hakt’s?"],["extras","Leaderboard"]]'>
+<body data-sections='[["kpis","Übersicht"],["apps","Apps"],["rank","Wo hakt’s?"],["missions","Missionen"],["extras","Leaderboard"]]'>
 <div class="wrap">
   <header>
     <div>
@@ -154,6 +164,7 @@
   </div>
 
   <div class="card" id="rank"></div>
+  <div class="card" id="missions"></div>
 
   <div class="grid2" id="extras">
     <div class="card">

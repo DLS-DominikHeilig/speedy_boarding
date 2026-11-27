@@ -105,6 +105,12 @@ const TASKS = [
   },
 ];
 
+TASKS.push({
+  id: "mission", name: "Mission", custom: "mission",
+  teaser: "Dein Praxisprojekt",
+  tagline: "Du kommst mit einem Problem, nicht mit einer Idee.",
+});
+
 const BOSS = SB.BOSS;
 
 
@@ -163,6 +169,24 @@ const SPRITES = {
     "gg..gg.gg.gg..gg",
     "................",
   ],
+  leut: [
+    "...hhhhhh...",
+    "..hhhhhhhh..",
+    "..hssssssh..",
+    "..sksssskss.",
+    "..ssssssss..",
+    "..sskkkkss..",
+    "...ssssss...",
+    ".tttttttttt.",
+    "tttttttywwy.",
+    "tt.ttttywwy.",
+    "ss.ttttywwy.",
+    "...ttttyyyy.",
+    "...bbbbbb...",
+    "...bb..bb...",
+    "...bb..bb...",
+    "..kkk..kkk..",
+  ],
   coin: [
     "..yyyy..",
     ".yywwyy.",
@@ -202,6 +226,8 @@ const SPRITES = {
 const ANIM = {
   hero: { row: 3, gazes: ["c", "l", "r"], frames: {
     c: ["...skssks..."], l: ["...ksskss..."], r: ["...sskssk..."], b: ["...ssssss..."] } },
+  leut: { row: 3, gazes: ["c", "l", "r"], frames: {
+    c: ["..sksssskss."], l: ["..kssssksss."], r: ["..ssksssskss"], b: ["..sssssssss."] } },
   boss: { row: 4, gazes: ["r", "l"], frames: {
     r: ["rrrwwwrrrrwwwrrr", "rrrwkkrrrrwkkrrr", "rrrwkkrrrrwkkrrr"],
     l: ["rrrwwwrrrrwwwrrr", "rrrkkwrrrrkkwrrr", "rrrkkwrrrrkkwrrr"],
@@ -510,9 +536,112 @@ function customDone(t) {
   </div></div>`;
 }
 
+/* ---------- Welt 3: Mission (Praxisprojekt) mit dem Digitalen Leut ---------- */
+const MS_SAY = {
+  1: "Hi, ich bin dein Digitaler Leut. Bevor es losgeht: Was nervt dich oder andere, oder was fehlt? Lösungen kommen später, versprochen.",
+  "1ok": "Das klingt nach einem echten Problem. Genau damit kann man arbeiten.",
+  "1sol": "Spannend! Das klingt schon nach einer Lösung. Was erleben Menschen heute, bevor es sie gibt?",
+  "1none": "Völlig okay. Viele gute Projekte starten mit genauem Hinschauen. Deine Mini-Mission hilft dir dabei.",
+  2: "Und wer hat dieses Problem? Je konkreter du die Menschen beschreibst, desto besser.",
+  "2ok": "Sehr gut. Diese Menschen behalten wir im ganzen Bootcamp im Kopf.",
+  "2none": "Auch ohne Problem: Gibt es Menschen, für die du gern etwas verbessern würdest?",
+  3: "Letzte Frage, und die ist freiwillig: Wer könnte das am Ende möglich machen?",
+  "3unsure": "„Weiß ich noch nicht“ ist eine ehrliche Antwort. Das klären wir im Kurs.",
+  4: "Stark. Damit startest du nicht bei null, und wir wissen vom ersten Tag an, wo du hinwillst.",
+};
+const msState = () => state.tasks.mission = state.tasks.mission || { done: false, problem: "", who: "", none: false, noneOk: false, parking: "", money: [], step: 1 };
+const msProblemOk = x => x.none ? x.noneOk === true : (x.problem || "").trim().length >= 10;
+const msWhoOk = x => (x.who || "").trim().length >= 3;
+function msMood(x, step) {
+  if (step === 1) return x.none ? "1none" : SB.looksLikeSolution(x.problem) ? "1sol" : msProblemOk(x) ? "1ok" : 1;
+  if (step === 2) return msWhoOk(x) ? "2ok" : x.none ? "2none" : 2;
+  if (step === 3) return (x.money || []).includes("unsure") ? "3unsure" : 3;
+  return 4;
+}
+const msPreview = x => `${x.none ? '<span class="ph">Problem noch offen</span>' : esc((x.problem || "").trim())} · für ${(x.who || "").trim() ? esc(x.who.trim()) : '<span class="ph">[wen?]</span>'}`;
+const msFunding = x => (x.money || []).map(m => SB.MISSION.funding.find(f => f.id === m).label).join(", ");
+
+function viewMission(t) {
+  const x = msState(), M = SB.MISSION, done = taskDone("mission");
+  const step = done ? ([1, 2, 3].includes(x.step) ? x.step : 4) : Math.min(x.step || 1, 3);
+  const used = (x.problem || "").length + (x.who || "").length;
+  const steps = [[1, "Welches Problem?"], [2, "Für wen?"], [3, "Wie trägt sich das?"]];
+  const reach = n => n === 1 || (n === 2 && msProblemOk(x)) || (n === 3 && msProblemOk(x) && msWhoOk(x));
+  const doneStep = n => (n === 1 && msProblemOk(x)) || (n === 2 && msWhoOk(x)) || (n === 3 && (x.money || []).length > 0) || step === 4;
+  const mood = msMood(x, step);
+  const body = {
+    1: `<h2>Welches Problem oder Bedürfnis willst du angehen?</h2>
+      <p class="ms-lead">Gute Produkte lösen echte Probleme. Beschreib, was dich oder andere heute nervt, Zeit kostet oder fehlt. Die Lösung findest du im Bootcamp. Jetzt geht es nur darum, das Problem zu sehen.</p>
+      <div class="ms-compare"><div class="ms-ex bad"><b>Lösung</b>„Eine App, die Rezepte vorschlägt“</div><div class="ms-ex good"><b>Problem</b>„Jeden Abend 20 Minuten grübeln, was es zu essen gibt“</div></div>
+      <div class="field ms-field" ${x.none ? "hidden" : ""} id="msProblemArea">
+        <label for="msProblem">Was nervt, kostet Zeit oder fehlt?</label>
+        <textarea id="msProblem" maxlength="${Math.max(0, M.max - (x.who || "").length)}" placeholder="z. B. Übergaben nach jeder Schicht laufen über Papierzettel, und Infos gehen verloren">${esc(x.problem || "")}</textarea>
+        <div class="ms-counter" id="msCount">${used} / ${M.max} Zeichen für deine ganze Mission</div>
+      </div>
+      <div class="ms-extra">
+        <div><button class="ms-link" type="button" id="msNone">${x.none ? "Doch, ich habe ein Problem im Kopf" : "Ich hab noch kein Problem im Kopf"}</button></div>
+        ${x.none ? `<div class="ms-mini">
+          <h3>Deine Mini-Mission bis zum Kursstart</h3>
+          <p>Achte eine Woche lang darauf, was dich oder Menschen um dich herum nervt. Im Job, im Alltag, im Verein. Schreib dir drei Dinge auf und bring sie mit. Daraus finden wir im Kurs gemeinsam dein Problem.</p>
+          <label class="check" style="margin:0"><input type="checkbox" id="msNoneOk" ${x.noneOk ? "checked" : ""}> Mach ich. Ich bringe drei Dinge mit.</label>
+        </div>` : ""}
+        <details class="ms-park"${(x.parking || "").trim() ? " open" : ""}>
+          <summary>Zu viele Ideen? Park sie hier</summary>
+          <p>Schreib alles rein, was dir sonst noch im Kopf herumgeht. So musst du dich jetzt nicht für immer entscheiden, nur für den Start.</p>
+          <textarea id="msParking" maxlength="${M.parkingMax}" placeholder="Idee 2, Idee 3, …">${esc(x.parking || "")}</textarea>
+        </details>
+      </div>`,
+    2: `<h2>Für wen ist das ein Problem?</h2>
+      <p class="ms-lead">Beschreib eine Gruppe, die du dir konkret vorstellen kannst. Am besten Leute, die du kennst oder mit denen du sprechen kannst.</p>
+      <div class="ms-compare"><div class="ms-ex bad"><b>Zu breit</b>„Alle, die kochen“</div><div class="ms-ex good"><b>Konkret</b>„Berufstätige Eltern mit Kindern unter 10“</div></div>
+      <div class="field ms-field">
+        <label for="msWho">Für wen?</label>
+        <input id="msWho" type="text" autocomplete="off" maxlength="${Math.max(0, Math.min(M.whoMax, M.max - (x.problem || "").length))}" placeholder="z. B. Pflegekräfte im Schichtdienst" value="${esc(x.who || "")}">
+        <div class="ms-counter" id="msCount">${used} / ${M.max} Zeichen für deine ganze Mission</div>
+      </div>
+      <div class="ms-preview"><span class="eyebrow">Deine Mission entsteht</span><p id="msPreview">${msPreview(x)}</p></div>`,
+    3: `<h2>Wie könnte sich das tragen?</h2>
+      <p class="ms-lead">Das muss kein Geschäftsmodell sein und nicht auf Profit zielen. Aber irgendwer ermöglicht es am Ende. Wähl aus, was dir am ehesten einfällt. Mehrere gehen auch.</p>
+      <div class="ms-chips" role="group" aria-label="Finanzierung">${M.funding.map(f => `<button class="ms-chip${f.id === "unsure" ? " unsure" : ""}" type="button" data-money="${f.id}" aria-pressed="${(x.money || []).includes(f.id)}">${f.label}</button>`).join("")}</div>`,
+    4: `<h2>Deine Mission</h2>
+      <div class="ms-card">
+        <div class="row"><span class="k">Problem</span><span class="v${x.none ? " dim" : ""}">${x.none ? "Noch offen. Mini-Mission: drei Beobachtungen mitbringen." : esc((x.problem || "").trim())}</span></div>
+        <div class="row"><span class="k">Für wen</span><span class="v">${esc((x.who || "").trim())}</span></div>
+        <div class="row"><span class="k">Trägt sich über</span><span class="v${(x.money || []).length ? "" : " dim"}">${(x.money || []).length ? esc(msFunding(x)) : "übersprungen"}</span></div>
+        ${(x.parking || "").trim() ? `<div class="row"><span class="k">Geparkt</span><span class="v dim">${esc(x.parking.trim())}</span></div>` : ""}
+      </div>
+      <p class="note ok" style="margin:0">Du darfst sie im Kurs noch ändern. Aber du startest mit etwas, und dein Mentor-Team kann vom ersten Tag an mit dir daran arbeiten.</p>`,
+  }[step];
+  const nextDisabled = (step === 1 && !msProblemOk(x)) || (step === 2 && !msWhoOk(x));
+  return `${hud()}<main class="wrap"><div class="task task-wide">
+    ${navRow(t.id)}
+    <div class="task-head">${appIcon(t)}<div><span class="eyebrow"><span class="emo">📋</span>Welt 3 · Mission · +${t.points} Punkte</span><div class="title-row"><h1>Dein Praxisprojekt</h1><p class="tagline">${t.tagline}</p></div></div></div>
+    <section class="card ms-stage">
+      <aside class="ms-mentor" aria-live="polite">
+        <div class="ms-bubble${mood === "1sol" ? " nudge" : ""}" id="msBubble">${MS_SAY[mood]}</div>
+        <div class="ms-leut" id="msLeut">${animSprite("leut")}</div>
+        ${cursor("Digitaler Leut", "var(--teal)")}
+      </aside>
+      <div class="ms-play">
+        <ol class="ms-stepper" aria-label="Schritte">${steps.map(([n, label]) => `<li><button type="button" data-ms-step="${n}" ${n === step ? 'aria-current="step"' : ""} class="${doneStep(n) ? "done" : ""}" ${reach(n) ? "" : "disabled"}><span class="n">${n}</span>${label}${n === 3 ? ' <span class="opt">optional</span>' : ""}</button></li>`).join("")}</ol>
+        <div class="ms-step">${body}</div>
+        <div class="ms-actions">
+          ${step === 4 ? `<span class="done-banner">✓ Erledigt · +${t.points} Punkte</span>` : `<button class="btn btn-ghost" type="button" id="msBack" ${step === 1 ? 'style="visibility:hidden"' : ""}>← Zurück</button>`}
+          <div class="ms-actions-r">
+            ${step === 3 ? `<button class="btn btn-ghost" type="button" id="msSkip">Überspringen</button>` : ""}
+            ${step === 4 ? `<button class="btn btn-ghost" type="button" id="msEdit">Mission bearbeiten</button><button class="btn btn-primary" type="button" data-go="#map">Zur Map</button>`
+              : `<button class="btn btn-primary" type="button" id="msNext" ${nextDisabled ? "disabled" : ""}>${step === 3 ? (done ? "Mission speichern" : `Mission abschließen · +${t.points}`) : "Weiter"}</button>`}
+          </div>
+        </div>
+      </div>
+    </section>
+  </div></main>`;
+}
+
 function viewTask(id) {
   const t = TASKS.find(x => x.id === id);
   if (!t) return viewMap();
+  if (t.custom === "mission") return viewMission(t);
   const done = taskDone(t.id);
   if (t.custom) return `${hud()}<main class="wrap"><div class="task">
     ${navRow(t.id)}
@@ -784,6 +913,60 @@ function bind() {
     if (!was) toast(`+${t.points}!`);
     setTimeout(() => go("#map"), was ? 0 : 900);
   };
+
+  // Mission
+  if (document.querySelector(".ms-stage")) {
+    const x = msState(), M = SB.MISSION;
+    const $ = id => document.getElementById(id);
+    const msGo = n => { x.step = n; save(); keepScroll(); };
+    const live = () => {
+      // Text-Eingaben ohne Neu-Rendern: Zähler, Vorschau, Sprechblase, Buttons
+      const used = (x.problem || "").length + (x.who || "").length, left = M.max - used;
+      const c = $("msCount"); if (c) { c.textContent = `${used} / ${M.max} Zeichen für deine ganze Mission`; c.className = "ms-counter" + (left <= 0 ? " full" : left < 25 ? " near" : ""); }
+      if ($("msProblem")) $("msProblem").maxLength = Math.max(0, M.max - (x.who || "").length);
+      if ($("msWho")) $("msWho").maxLength = Math.max(0, Math.min(M.whoMax, M.max - (x.problem || "").length));
+      if ($("msPreview")) $("msPreview").innerHTML = msPreview(x);
+      const step = x.step || 1, mood = msMood(x, step), b = $("msBubble");
+      if (b && b.textContent !== MS_SAY[mood]) {
+        b.textContent = MS_SAY[mood]; b.classList.toggle("nudge", mood === "1sol");
+        const l = $("msLeut"); l.classList.remove("hop"); void l.offsetWidth; l.classList.add("hop");
+      }
+      const n = $("msNext"); if (n) n.disabled = (step === 1 && !msProblemOk(x)) || (step === 2 && !msWhoOk(x));
+      document.querySelectorAll("[data-ms-step]").forEach(bt => {
+        const k = Number(bt.dataset.msStep);
+        bt.disabled = !(k === 1 || (k === 2 && msProblemOk(x)) || (k === 3 && msProblemOk(x) && msWhoOk(x)));
+        bt.classList.toggle("done", (k === 1 && msProblemOk(x)) || (k === 2 && msWhoOk(x)) || (k === 3 && (x.money || []).length > 0));
+      });
+    };
+    const txt = (id, key) => { const el = $(id); if (el) el.oninput = () => { x[key] = el.value; save(); live(); }; };
+    txt("msProblem", "problem"); txt("msWho", "who"); txt("msParking", "parking");
+    if ($("msNone")) $("msNone").onclick = () => { x.none = !x.none; if (!x.none) x.noneOk = false; save(); keepScroll(); };
+    if ($("msNoneOk")) $("msNoneOk").onchange = e => { x.noneOk = e.target.checked; save(); live(); };
+    document.querySelectorAll("[data-money]").forEach(b => b.onclick = () => {
+      const m = b.dataset.money;
+      if (m === "unsure") x.money = (x.money || []).includes("unsure") ? [] : ["unsure"];
+      else { const set = new Set((x.money || []).filter(v => v !== "unsure")); set.has(m) ? set.delete(m) : set.add(m); x.money = [...set]; }
+      save(); keepScroll();
+    });
+    document.querySelectorAll("[data-ms-step]").forEach(b => b.onclick = () => { if (!b.disabled) msGo(Number(b.dataset.msStep)); });
+    if ($("msBack")) $("msBack").onclick = () => msGo(Math.max(1, (x.step || 1) - 1));
+    if ($("msEdit")) $("msEdit").onclick = () => { msGo(1); $("msProblem")?.focus(); };
+    const finish = btn => {
+      if (!msProblemOk(x) || !msWhoOk(x) || !lockReward(btn)) return;
+      const was = taskDone("mission");
+      x.done = true; x.step = 4; save();
+      if (!was) toast("+50!");
+      keepScroll();
+    };
+    if ($("msSkip")) $("msSkip").onclick = e => { x.money = []; finish(e.target); };
+    if ($("msNext")) $("msNext").onclick = e => {
+      const step = x.step || 1;
+      if (step === 3) return finish(e.target);
+      if (e.target.disabled) return;
+      msGo(step + 1);
+      if (step + 1 === 2) $("msWho")?.focus();
+    };
+  }
 
   // Aufgabe
   const tdone = document.getElementById("tdone");

@@ -18,6 +18,7 @@ const DEMO = [
   const GAMER = ["PixelQueen", null, "AmiraAgile", "TurboTim42", "BacklogBoss", null, null, "FelixFlow", "NinjaNina", "RoadmapRanger", null, "SprintPilot"][i];
   if (GAMER) st.leaderboard = { optIn: true, gamerName: GAMER, at: st.consent.at };
   SB.TASKS.forEach(t => {
+    if (t.id === "mission") return; // eigene Demo-Daten weiter unten
     if (r() >= p + .1) return;
     if (t.id === "gear") st.tasks.gear = { done: true, items: SB.GEAR.must.map(g => g.id), bonus: SB.GEAR.bonus.filter(() => r() < .5).map(g => g.id) };
     else if (t.id === "rules") st.tasks.rules = { done: true, seen: SB.RULES.map(x => x.id), pledge: true };
@@ -28,6 +29,20 @@ const DEMO = [
   SB.BOSS.hits.slice(0, hits).forEach(h => { st.boss[h.id] = h.id === "account" ? { done: true, user: first + "-" + (100 + i) } : { done: true }; });
   const BASE = { google: 2.2, slack: 2, miro: 1.5, figma: 1.2, jira: .8, claude: 1.6, chatgpt: 2.3, github: .6 };
   SB.LEVEL_TOOLS.forEach(id => { if (r() < .85) st.levels[id] = Math.max(0, Math.min(3, Math.round(BASE[id] + (r() - .5) * 2.4))); });
+  const MS = [
+    ["Jeden Abend 20 Minuten grübeln, was es zu essen gibt", "Berufstätige Eltern mit Kindern unter 10", ["users"]],
+    ["Rechnungen und Belege landen in fünf Postfächern, die Steuererklärung wird zur Schatzsuche", "Freiberufliche Designer:innen", ["users"]],
+    ["Fahrdienste zu Auswärtsspielen laufen über drei WhatsApp-Gruppen, keiner behält den Überblick", "Ehrenamtliche in Sportvereinen", ["funding"]],
+    ["Eine App, die Lerngruppen automatisch zusammenstellt", "Studierende", ["ads", "users"]],
+    [null, "Kleine Handwerksbetriebe", ["unsure"]],
+    null, null,
+    ["Übergaben nach jeder Schicht laufen über Papierzettel, Infos gehen verloren", "Pflegekräfte im Schichtdienst", ["business"]],
+    ["Eine Plattform für nachhaltige Second-Hand-Mode", "Junge Erwachsene", ["unsure"]],
+    ["Neue Kolleg:innen brauchen Wochen, bis sie wissen, wen sie was fragen können", "Mittelständische Firmen mit vielen Neueinstellungen", ["business"]],
+    null,
+    ["Wer neu in der Stadt ist, findet kaum Anschluss an Sportgruppen im eigenen Alter", "Zugezogene über 40", ["nonprofit"]],
+  ][i];
+  if (MS) st.tasks.mission = { done: true, problem: MS[0] || "", none: !MS[0], noneOk: !MS[0], who: MS[1], money: MS[2], step: 4 };
   return { ...SB.payload(st), _src: "demo" };
 });
 
@@ -119,6 +134,25 @@ function render() {
     <tr class="lv-row"><td class="name">Ø Level</td><td></td>
     ${[...SB.TASKS.map(t => t.id), "github"].map(id => `<td class="${wc(id)}">${SB.LEVEL_TOOLS.includes(id) ? lvlBar(avgLevel(id)) : ""}</td>`).join("")}<td></td><td></td></tr>`;
 
+  // Missionen (Praxisprojekt): erster Eindruck für das Mentor-Team
+  const ms = rows.map(p => ({ p, m: p.tools.mission || {} }));
+  const moodOf = m => !m.done ? "missing" : m.problemOpen ? "open" : m.looksLikeSolution ? "sol" : "ok";
+  const MOOD = { ok: '<span class="mpill m-ok">Aus Nutzersicht</span>', sol: '<span class="mpill m-sol">Klingt nach Lösung</span>', open: '<span class="mpill m-open">Mini-Mission</span>', missing: '<span class="mpill m-miss">Fehlt noch</span>' };
+  const count = k => ms.filter(x => moodOf(x.m) === k).length;
+  const FUND = Object.fromEntries(SB.MISSION.funding.map(f => [f.id, f.label]));
+  document.getElementById("missions").innerHTML = `<h2><span class="emo">🎯</span>Missionen</h2>
+    <p class="sub">Problem und Zielgruppe fürs Praxisprojekt, wie die Teilnehmenden sie vor dem Kurs eingetragen haben. Der erste Eindruck ist ein automatischer Hinweis, keine Bewertung.</p>
+    <div class="mkpis"><span>${MOOD.ok} ${count("ok")}</span><span>${MOOD.sol} ${count("sol")}</span><span>${MOOD.open} ${count("open")}</span><span>${MOOD.missing} ${count("missing")}</span></div>
+    <div class="table-wrap"><table class="mtable">
+      <thead><tr><th>Person</th><th>Problem</th><th>Für wen</th><th>Trägt sich über</th><th>Erster Eindruck</th></tr></thead>
+      <tbody>${ms.slice().sort((a, b) => ["sol", "open", "missing", "ok"].indexOf(moodOf(a.m)) - ["sol", "open", "missing", "ok"].indexOf(moodOf(b.m)) || (a.p.participant.name || "").localeCompare(b.p.participant.name || "")).map(({ p, m }) => `<tr>
+        <td class="name"><strong>${esc(shortName(p.participant.name))}</strong></td>
+        <td>${m.problem ? esc(m.problem) : `<span class="mno">${m.problemOpen ? "Bringt drei Beobachtungen mit" : "–"}</span>`}</td>
+        <td>${m.audience ? esc(m.audience) : '<span class="mno">–</span>'}</td>
+        <td>${(m.funding || []).length ? esc(m.funding.map(f => FUND[f] || f).join(", ")) : '<span class="mno">–</span>'}</td>
+        <td>${MOOD[moodOf(m)]}</td></tr>`).join("")}</tbody>
+    </table></div>`;
+
   const lbRows = rows.filter(p => p.leaderboard && p.leaderboard.optIn && p.leaderboard.gamerName);
   document.getElementById("lbInfo").textContent = `${lbRows.length} von ${n} haben zugestimmt.`;
   document.getElementById("lb").innerHTML = lbRows.slice().sort((a, b) => b.progress.score - a.progress.score || Date.parse(a.meta.updatedAt) - Date.parse(b.meta.updatedAt))
@@ -132,10 +166,11 @@ function render() {
 /* CSV mit Schutz gegen Formel-Injection in Tabellenprogrammen */
 function cell(v) { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }
 document.getElementById("csv").onclick = () => {
-  const head = ["Name", "Startklar %", "Punkte", ...SB.TASKS.flatMap(t => t.noEmail ? [`${t.name} erledigt`] : [`${t.name} erledigt`, `${t.name} E-Mail`, `${t.name} Level`]), "GitHub-Benutzername", "GitHub-Profil", "GitHub Treffer", "GitHub Level", "Zuletzt aktiv"];
+  const head = ["Name", "Startklar %", "Punkte", ...SB.TASKS.flatMap(t => t.noEmail ? [`${t.name} erledigt`] : [`${t.name} erledigt`, `${t.name} E-Mail`, `${t.name} Level`]), "GitHub-Benutzername", "GitHub-Profil", "GitHub Treffer", "GitHub Level", "Mission Problem", "Mission Zielgruppe", "Mission Finanzierung", "Mission Problem offen", "Zuletzt aktiv"];
   const lines = rows.map(p => [p.participant.name, p.progress.percent, p.progress.score,
     ...SB.TASKS.flatMap(t => t.noEmail ? [p.tools[t.id].done ? "ja" : "nein"] : [p.tools[t.id].done ? "ja" : "nein", p.tools[t.id].email || "", p.tools[t.id].level ?? ""]),
-    p.github.username || "", p.github.profileUrl || "", Object.values(p.github.hits).filter(Boolean).length, p.github.level ?? "", p.meta.updatedAt || ""].map(cell).join(";"));
+    p.github.username || "", p.github.profileUrl || "", Object.values(p.github.hits).filter(Boolean).length, p.github.level ?? "",
+    p.tools.mission?.problem || "", p.tools.mission?.audience || "", (p.tools.mission?.funding || []).join(", "), p.tools.mission?.problemOpen ? "ja" : "nein", p.meta.updatedAt || ""].map(cell).join(";"));
   const blob = new Blob(["﻿" + [head.map(cell).join(";"), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "speedyboarding-ergebnisse.csv"; a.click(); URL.revokeObjectURL(a.href);
 };
@@ -154,7 +189,10 @@ function normalizePayload(p) {
     updatedAt: typeof meta.updatedAt === "string" && !isNaN(Date.parse(meta.updatedAt)) ? meta.updatedAt : null,
     consent: isObj(p.consent) && p.consent.privacyNoticeAccepted === true ? { accepted: true, at: p.consent.acceptedAt, policyUrl: p.consent.policyUrl } : null,
     leaderboard: { optIn: lb.optIn === true, gamerName: lb.gamerName, at: lb.optedInAt },
-    tasks: Object.fromEntries(SB.TASKS.map(t => { const x = isObj(p.tools[t.id]) ? p.tools[t.id] : {}; return [t.id, { done: x.done === true, email: x.email, has: x.accountType }]; })),
+    tasks: Object.fromEntries(SB.TASKS.map(t => { const x = isObj(p.tools[t.id]) ? p.tools[t.id] : {};
+      return [t.id, t.id === "mission"
+        ? { done: x.done === true, problem: x.problem, who: x.audience, none: x.problemOpen === true, noneOk: x.problemOpen === true, parking: x.parkedIdeas, money: x.funding, step: 4 }
+        : { done: x.done === true, email: x.email, has: x.accountType }]; })),
     levels: Object.fromEntries(SB.LEVEL_TOOLS.map(id => [id, id === "github" ? gh.level : isObj(p.tools[id]) ? p.tools[id].level : null])),
     boss: Object.fromEntries(SB.BOSS.hits.map(h => [h.id, { done: hits[h.id] === true, ...(h.id === "account" && user ? { user } : {}) }])),
   };
